@@ -6,6 +6,8 @@ updates, and handle adoptions and sponsorships on the website.
 
 A final-year BSSE project.
 
+[Live demo](https://stray-aid.vercel.app) · Lead developer: Ayesha ([portfolio and case study](https://portfolio-site-phi-roan-61.vercel.app/work/strayaid))
+
 ## Project layout
 
 ```
