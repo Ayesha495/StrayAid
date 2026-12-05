@@ -104,6 +104,7 @@ export interface Animal {
   created_at: string;
   health?: string;
   vaccinated?: boolean;
+  vaccines?: string[];
   sterilized?: boolean;
   photos?: string[];
   sponsor_count?: number;

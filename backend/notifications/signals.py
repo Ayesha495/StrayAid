@@ -134,7 +134,7 @@ def _describe_profile_changes(animal, changed):
         if field == "health" and animal.health:
             label = f"health (now {animal.get_health_display().lower()})"
         elif field == "vaccinated" and animal.vaccinated:
-            label = "vaccinations (now vaccinated)"
+            label = f"vaccinations (now vaccinated: {', '.join(animal.vaccines)})" if animal.vaccines else "vaccinations (now vaccinated)"
         elif field == "sterilized" and animal.sterilized:
             label = "spay or neuter status (now done)"
         labels.append(label)

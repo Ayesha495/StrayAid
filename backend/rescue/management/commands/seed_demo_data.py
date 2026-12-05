@@ -82,6 +82,13 @@ def is_vaccinated(medical_info):
     return "vaccin" in text and "vaccination due" not in text
 
 
+def seed_vaccines(species, medical_info):
+    """The core vaccines a vaccinated demo animal has had, by name."""
+    if not is_vaccinated(medical_info):
+        return []
+    return ["Rabies", "DHPP"] if species.lower() == "dog" else ["Rabies", "FVRCP"]
+
+
 def is_sterilized(medical_info):
     text = medical_info.lower()
     return " and spayed" in text or " and neutered" in text
@@ -1195,6 +1202,7 @@ class Command(BaseCommand):
                     "medical_info": data["medical_info"],
                     "health": health_for(data),
                     "vaccinated": is_vaccinated(data["medical_info"]),
+                    "vaccines": seed_vaccines(data["species"], data["medical_info"]),
                     "sterilized": is_sterilized(data["medical_info"]),
                     "donation_info": f"Support {data['name']}'s care through {organization.name}.",
                     "sponsor_goal": SPONSOR_GOALS.get(data["name"], 10),
@@ -1251,9 +1259,11 @@ class Command(BaseCommand):
             ("checkup", "Intake examination", day(1), None, base_weight, "First check on arrival: temperature, teeth, skin and coat."),
             ("deworming", "Deworming tablet", day(0.95), day(0.95) + timedelta(days=90), None, ""),
         ]
-        if is_vaccinated(animal.medical_info):
-            given = day(0.6)
-            entries.append(("vaccination", "Rabies vaccine", given, given + timedelta(days=365), None, ""))
+        given = day(0.6)
+        # Earlier seeds called it "Rabies vaccine"; rename so a re-seed doesn't add a twin.
+        animal.medical_records.filter(kind="vaccination", title="Rabies vaccine").update(title="Rabies")
+        for vaccine in seed_vaccines(animal.species, animal.medical_info):
+            entries.append(("vaccination", vaccine, given, given + timedelta(days=365), None, ""))
         if is_sterilized(animal.medical_info):
             title = "Neuter surgery" if (animal.gender or "").lower() == "male" else "Spay surgery"
             entries.append(("sterilization", title, day(0.4), None, None, "Healed well; stitches removed after ten days."))
@@ -1650,6 +1660,7 @@ class Command(BaseCommand):
                     "medical_info": data["medical_info"],
                     "health": health_for(data),
                     "vaccinated": is_vaccinated(data["medical_info"]),
+                    "vaccines": seed_vaccines(data["species"], data["medical_info"]),
                     "sterilized": is_sterilized(data["medical_info"]),
                     "donation_info": f"Support {data['name']}'s care through {organization.name}.",
                     "sponsor_goal": 6,

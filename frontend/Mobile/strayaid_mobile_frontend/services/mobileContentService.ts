@@ -64,6 +64,7 @@ export type MobileAnimal = {
   // Profile page extras (Stitch 13).
   health?: "healthy" | "minor_issues" | "under_treatment" | "special_needs" | "";
   vaccinated?: boolean;
+  vaccines?: string[];
   photos?: string[];
   sponsor_count?: number;
   application_count?: number;
@@ -420,3 +421,7 @@ export async function getOrganizationDirectory(): Promise<DirectoryOrganization[
   const rows = await parseJson<DirectoryOrganization[]>(await fetch(`${API_BASE}/api/organizations/directory/`));
   return rows.map((row) => ({ ...row, image: resolveMediaUrl(row.image) }));
 }
+
+/** "Vaccinated: Rabies, DHPP": the vaccines by name, since "Vaccinated" alone doesn't say which. */
+export const vaccineLabel = (animal: { vaccinated?: boolean; vaccines?: string[] }) =>
+  animal.vaccinated ? (animal.vaccines?.length ? `Vaccinated: ${animal.vaccines.join(", ")}` : "Vaccinated") : "";

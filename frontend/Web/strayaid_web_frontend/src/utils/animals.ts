@@ -181,3 +181,25 @@ export const NEXT_STEP_HINT: Record<string, string> = {
   released: "This animal has gone back home. The record stays here for your history.",
   deceased: "This animal has passed away. The record stays here for your history.",
 };
+
+/** Core vaccines offered as one-tap choices; anything else can be typed. Short names are stored. */
+const VACCINES: Record<string, { name: string; covers: string }[]> = {
+  dog: [
+    { name: "Rabies", covers: "Required by law in most cities" },
+    { name: "DHPP", covers: "Distemper, hepatitis, parvovirus, parainfluenza" },
+    { name: "Leptospirosis", covers: "Bacterial, spread by rats and standing water" },
+    { name: "Kennel cough", covers: "Bordetella, for dogs kept together" },
+  ],
+  cat: [
+    { name: "Rabies", covers: "Required by law in most cities" },
+    { name: "FVRCP", covers: "Feline distemper, calicivirus, herpesvirus" },
+    { name: "FeLV", covers: "Feline leukaemia virus" },
+  ],
+};
+
+export const vaccinesFor = (species?: string | null) =>
+  VACCINES[(species ?? "").toLowerCase()] ?? [{ name: "Rabies", covers: "Required by law in most cities" }];
+
+/** "Rabies, DHPP" rather than a bare yes, so people can see which vaccines. */
+export const vaccineSummary = (animal: { vaccinated?: boolean; vaccines?: string[] }) =>
+  !animal.vaccinated ? "Not yet" : animal.vaccines?.length ? animal.vaccines.join(", ") : "Yes";

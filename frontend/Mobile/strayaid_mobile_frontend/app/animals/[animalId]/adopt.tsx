@@ -29,6 +29,7 @@ import {
   getAnimal,
   getCurrentUser,
   MobileAnimal,
+  vaccineLabel,
 } from "../../../services/mobileContentService";
 import { colors, fonts } from "../../../theme/tokens";
 
@@ -396,7 +397,7 @@ export default function AdoptionApplicationScreen() {
   };
 
   const summary = animal
-    ? [capitalize(animal.species), animal.vaccinated && "Vaccinated", animal.age != null && `${animal.age} ${animal.age === 1 ? "year" : "years"}`]
+    ? [capitalize(animal.species), vaccineLabel(animal), animal.age != null && `${animal.age} ${animal.age === 1 ? "year" : "years"}`]
         .filter(Boolean)
         .join(" • ")
     : "";

@@ -91,7 +91,7 @@ describe("Animal record", () => {
     expect(screen.getByText("12.5 kg")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Record it" }));
-    expect(screen.getByLabelText("What was done")).toHaveValue("Rabies vaccine");
+    expect(screen.getByLabelText("Which vaccine")).toHaveValue("Rabies vaccine");
     expect(screen.getByLabelText("Type")).toHaveValue("vaccination");
   });
 

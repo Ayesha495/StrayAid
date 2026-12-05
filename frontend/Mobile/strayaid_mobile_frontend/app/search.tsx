@@ -18,6 +18,7 @@ import {
   getOrganizationDirectory,
   getPublicAnimals,
   MobileAnimal,
+  vaccineLabel,
 } from "../services/mobileContentService";
 import { followAnimal, unfollowAnimal } from "../services/notificationService";
 import { saveRescueContacts } from "../services/offlineQueue";
@@ -556,7 +557,7 @@ export default function SearchScreen() {
                             : application
                             ? `Adoption review: ${application.status}`
                             : animal.vaccinated
-                            ? "Vaccination Complete"
+                            ? vaccineLabel(animal)
                             : HEALTH[animal.health ?? ""] ?? "In care"}
                         </Text>
                       </View>
