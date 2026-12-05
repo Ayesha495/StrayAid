@@ -65,7 +65,7 @@ jobs:
         run: |
           coverage run --source=. --omit="venv/*,*/migrations/*,*/tests.py,*/test_*.py,manage.py" manage.py test --settings=config.test_settings --noinput --testrunner=xmlrunner.extra.djangotestrunner.XMLTestRunner
           coverage report --fail-under=85
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: results-backend
@@ -93,7 +93,7 @@ jobs:
         env:
           JEST_JUNIT_OUTPUT_FILE: test-reports/website.xml
           JEST_JUNIT_SUITE_NAME: "Website: {title}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: results-website
@@ -128,7 +128,7 @@ jobs:
         env:
           JEST_JUNIT_OUTPUT_FILE: test-reports/mobile.xml
           JEST_JUNIT_SUITE_NAME: "Mobile: {title}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: results-mobile
@@ -161,7 +161,7 @@ jobs:
           path: testing/results
       - run: node tidy-results.mjs
       - run: npx allure generate ./results
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: test-report
           path: testing/report

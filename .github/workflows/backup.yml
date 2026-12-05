@@ -30,7 +30,7 @@ jobs:
         run: |
           /usr/lib/postgresql/17/bin/pg_dump --format=custom --no-owner "$DATABASE_URL" \
             | gpg --batch --symmetric --cipher-algo AES256 --passphrase "$BACKUP_PASSPHRASE" --output strayaid.dump.gpg
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: strayaid-db-${{ github.run_id }}
           path: strayaid.dump.gpg
