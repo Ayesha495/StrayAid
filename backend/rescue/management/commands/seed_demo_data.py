@@ -38,6 +38,8 @@ from rescue.models import Case, CaseUpdate, Report
 from rescue.signals import STATUS_MESSAGES
 from rescue.utils.scoring import refresh_case_score, score_report
 
+from ._demo_history import seed_history
+
 STITCH_IMAGES = settings.DEMO_OWN_IMAGES_DIR
 DEMO_DOMAIN = DEMO_EMAIL_DOMAIN
 LOCAL_DEMO_PASSWORD = "demo12345"
@@ -1028,6 +1030,8 @@ class Command(BaseCommand):
         self.seed_notifications(organizations, reporters)
         # After the notifications rebuild, which would otherwise wipe the ones it adds.
         self.seed_ducky_paws()
+        # Months of past rescues and today's waiting reports, for the dashboard's numbers and map.
+        seed_history(self.stdout, self.password)
 
         # Reports keep their own address, so address search finds them like real ones.
         addresses = Case.objects.filter(pk=OuterRef("case_id")).values("area")[:1]

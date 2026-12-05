@@ -79,6 +79,9 @@ export interface Case {
   ai_feedback_count?: number;
   // Once a case has an animal profile, the animal leads and the case follows it.
   animal_profile?: { id: number; name: string; status: string } | null;
+  // The accepting team went quiet for two days; at release_at it goes back to other teams.
+  overdue?: boolean;
+  release_at?: string | null;
 }
 
 export interface Animal {
@@ -185,4 +188,44 @@ export interface DashboardData {
   };
   recent_cases: Case[];
   nearby_cases: Case[];
+  impact?: TrackRecord & { areas_covered: number; waiting: number };
+  areas?: AreaSeverity[];
+  heat?: HeatPoint[];
+  stories?: RescueStory[];
+}
+
+
+/** A team's public record: what it took on and finished, how fast, and what it let lapse. */
+export interface TrackRecord {
+  accepted: number;
+  rescued: number;
+  homes_found: number;
+  median_response_hours: number | null;
+  overdue_now: number;
+  released: number;
+}
+
+export interface AreaSeverity {
+  area: string;
+  waiting: Record<Severity, number>;
+  rescued: number;
+}
+
+export interface HeatPoint {
+  lat: number;
+  lng: number;
+  group: "waiting" | "rescued";
+  severity: Severity;
+}
+
+export interface RescueStory {
+  id: number;
+  name: string;
+  species: string;
+  image: string | null;
+  area: string;
+  found_on: string;
+  home_on: string;
+  days_to_home: number;
+  story: string;
 }

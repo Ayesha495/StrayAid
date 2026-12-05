@@ -383,6 +383,7 @@ export async function pledgeSupport(
 // The organization profile (Stitch extra screen): numbers and this month's supply fund.
 export type OrganizationProfile = {
   stats: { rescued: number; adopted: number; in_care: number; followers: number; active_cases: number };
+  track_record?: { accepted: number; rescued: number; homes_found: number; median_response_hours: number | null; released: number };
   fund: { month: string; goal_pkr: number; raised_pkr: number; percent: number };
   type: string;
   is_available: boolean;

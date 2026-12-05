@@ -338,3 +338,174 @@
 
 /* Colour pass: a light fill under each trend line. */
 .trend-area { opacity: 0.08; }
+
+/* ---------- Defence feedback: waiting first, impact, heat map, areas, stories ---------- */
+
+/* Severity tags on the waiting list: same colours as the map pins, always with the word. */
+.priority-critical { color: var(--coral-700); font-weight: 600; }
+.priority-critical::before { background: #E5534B; }
+.priority-high { color: var(--coral-700); }
+.priority-high::before { background: #F47C6C; }
+.priority-medium::before { background: #F4B360; }
+.priority-low::before { background: #35A982; }
+
+/* A team that went quiet on a case it accepted sees this first. */
+.overdue-alert {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--amber-50);
+  box-shadow: inset 3px 0 0 var(--amber-500);
+  color: var(--navy-900);
+}
+.overdue-alert > svg { flex-shrink: 0; margin-top: 2px; color: var(--tone-amber-ink); }
+.overdue-alert strong { display: block; margin-bottom: 4px; }
+.overdue-alert ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; color: var(--navy-700); font-size: 14px; }
+.overdue-alert a { color: var(--navy-900); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+.overview-split-waiting { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+
+.waiting-hero { display: flex; align-items: baseline; gap: 10px; margin: 4px 0 12px; }
+.waiting-hero strong {
+  color: var(--tone-coral-ink);
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.waiting-hero span { color: var(--navy-700); font-size: 15px; }
+
+/* Segmented bar: one whole split by severity, 2px surface gaps between parts. */
+.severity-bar-wrap { margin-bottom: 12px; }
+.severity-bar { display: flex; gap: 2px; height: 10px; }
+.severity-bar span { min-width: 6px; border-radius: 4px; }
+.severity-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; padding: 0; list-style: none; color: var(--navy-700); font-size: 12px; }
+.severity-key li { display: inline-flex; align-items: center; gap: 6px; }
+.severity-key i { width: 8px; height: 8px; border-radius: 2px; }
+.severity-key b { color: var(--navy-900); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Heat map */
+.heat-tabs { display: flex; flex-wrap: wrap; margin: -6px 0 10px; }
+.heat-tabs .tab { display: inline-flex; align-items: center; gap: 6px; }
+.heat-tab-dot { width: 8px; height: 8px; border-radius: 50%; }
+.heat-tab-count { color: var(--navy-500); font-size: 12px; font-variant-numeric: tabular-nums; }
+.heat-map-canvas { height: 340px; }
+/* Blur merges the overlapping circles into soft hot spots. */
+.heat-pane { filter: blur(6px); z-index: 420; pointer-events: none; }
+.heat-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; color: var(--navy-500); font-size: 12px; }
+.heat-legend-ramp { width: 96px; height: 8px; border-radius: 4px; }
+.heat-legend-hint { flex-basis: 100%; color: var(--navy-700); }
+
+/* Impact strip: the team's achievements as big coloured numbers. */
+.impact-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.impact-tile { display: flex; flex-direction: column; gap: 10px; padding: 20px; }
+.impact-tile:first-child { padding-left: 0; }
+.impact-tile + .impact-tile { box-shadow: inset 1px 0 0 var(--line); }
+.impact-tile dt { display: flex; align-items: center; gap: 10px; color: var(--navy-700); font-size: 13px; font-weight: 500; }
+.impact-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; }
+.impact-tile dd { margin: 0; display: grid; gap: 2px; }
+.impact-tile dd strong { font-size: 36px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.impact-tile dd small { color: var(--navy-500); font-size: 12px; }
+.impact-tile.impact-green .impact-icon { background: var(--green-50); color: var(--tone-green-ink); }
+.impact-tile.impact-green strong { color: var(--tone-green-ink); }
+.impact-tile.impact-purple .impact-icon { background: #f1ecfd; color: var(--tone-purple-ink); }
+.impact-tile.impact-purple strong { color: var(--tone-purple-ink); }
+.impact-tile.impact-coral .impact-icon { background: var(--coral-50); color: var(--tone-coral-ink); }
+.impact-tile.impact-coral strong { color: var(--tone-coral-ink); }
+.impact-tile.impact-blue .impact-icon { background: var(--blue-50); color: var(--tone-blue-ink); }
+.impact-tile.impact-blue strong { color: var(--tone-blue-ink); }
+.impact-tile.impact-amber .impact-icon { background: var(--amber-50); color: var(--tone-amber-ink); }
+.impact-tile.impact-amber strong { color: var(--tone-amber-ink); }
+
+.overview-split-stories { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+
+/* Areas pictograph: one paw per waiting animal. */
+.area-paws { margin: 0; padding: 0; list-style: none; }
+.area-paws li {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.7fr) minmax(0, 1.6fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.area-paws li + li { box-shadow: inset 0 1px 0 var(--line); }
+.area-name { color: var(--navy-900); font-weight: 600; font-size: 14px; }
+.area-paw-row { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; min-height: 18px; }
+.area-paw-row em { margin-left: 4px; color: var(--navy-500); font-size: 12px; font-style: normal; }
+.area-paw-row .area-clear { margin: 0; color: var(--tone-green-ink); }
+.area-counts { color: var(--navy-500); font-size: 12px; white-space: nowrap; }
+.area-counts b { color: var(--navy-900); font-weight: 600; }
+.area-rescued { color: var(--tone-green-ink); }
+.area-key { margin-top: 12px; }
+
+/* Rescue stories: photo, path from street to home, a few lines of story. No card chrome. */
+.rescue-stories {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.story-link { display: grid; gap: 6px; color: inherit; text-decoration: none; }
+.story-link:focus-visible { outline: 2px solid var(--green-700); outline-offset: 4px; border-radius: var(--radius-md); }
+.story-photo { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--radius-lg); background: var(--navy-50); }
+.story-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s var(--ease-out); }
+.story-badge {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--tone-purple-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.story-name { margin-top: 4px; color: var(--navy-900); font-size: 16px; font-weight: 600; }
+.story-path { display: inline-flex; align-items: center; gap: 5px; color: var(--navy-500); font-size: 12px; }
+.story-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--navy-700);
+  font-size: 13px;
+  line-height: 1.5;
+}
+@media (hover: hover) and (pointer: fine) {
+  .story-link:hover .story-photo img { transform: scale(1.04); }
+  .story-link:hover .story-name { color: var(--tone-green-ink); }
+}
+
+@media (max-width: 1180px) {
+  .overview-split-waiting, .overview-split-stories { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .impact-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .impact-tile:nth-child(4) { padding-left: 0; box-shadow: none; }
+  .impact-tile:nth-child(n + 4) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 640px) {
+  .impact-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .impact-tile { padding: 16px; }
+  .impact-tile:nth-child(odd) { padding-left: 0; box-shadow: none; }
+  .impact-tile:nth-child(4) { padding-left: 16px; box-shadow: inset 1px 0 0 var(--line); }
+  .impact-tile:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .impact-tile dd strong { font-size: 30px; }
+  .area-paws li { grid-template-columns: minmax(0, 1fr) auto; }
+  .area-paw-row { grid-column: 1 / -1; grid-row: 2; }
+  .rescue-stories { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-photo img { transition: none; }
+}

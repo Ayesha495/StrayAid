@@ -293,3 +293,7 @@ def refresh_unanswered_scores_if_due():
             return
         _last_refresh = time.monotonic()
     refresh_unanswered_scores()
+    # Same cadence: warn teams about overdue cases and release the abandoned ones.
+    from .accountability import enforce_deadlines
+
+    enforce_deadlines()

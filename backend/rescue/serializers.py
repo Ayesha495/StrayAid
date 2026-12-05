@@ -3,6 +3,7 @@ from rest_framework import serializers
 from organizations.serializers import OrganizationSerializer
 
 from .models import Case, CaseUpdate, Report
+from .utils.accountability import deadlines
 from .utils.location_utils import calculate_distance
 
 class ReportSerializer(serializers.ModelSerializer):
@@ -38,11 +39,20 @@ class CaseSerializer(serializers.ModelSerializer):
     update_count = serializers.SerializerMethodField()
     # The animal's profile once there is one: from then on it leads the case.
     animal_profile = serializers.SerializerMethodField()
+    # The accepting team went quiet for two days; at release_at the case goes back to the pool.
+    overdue = serializers.SerializerMethodField()
+    release_at = serializers.SerializerMethodField()
 
     class Meta:
         model = Case
-        fields = '__all__'
+        exclude = ["overdue_warned_at"]
         read_only_fields = ["organization", "assigned_to", "resolved_at", "updated_at"]
+
+    def get_overdue(self, obj):
+        return deadlines(obj)[0]
+
+    def get_release_at(self, obj):
+        return deadlines(obj)[1]
 
     def get_animal_profile(self, obj):
         animal = getattr(obj, "animal", None)

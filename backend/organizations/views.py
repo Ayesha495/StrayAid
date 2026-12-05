@@ -15,8 +15,11 @@ from core.media import media_url
 from posts.models import Post
 from rescue.models import Case
 from rescue.serializers import CaseSerializer
+from rescue.utils.accountability import track_record
+from rescue.utils.scoring import refresh_unanswered_scores_if_due
 from rescue.views import case_is_within_organization_radius
 
+from .insights import dashboard_insights
 from .models import Organization, ShelterDonation
 from .permissions import IsOrganizationUser
 from .serializers import OrganizationSerializer
@@ -111,6 +114,8 @@ class OrganizationViewSet(
         if not organization:
             return Response({"detail": "Organization profile not found."}, status=status.HTTP_404_NOT_FOUND)
 
+        # Overdue warnings and releases happen here too, so the numbers below are current.
+        refresh_unanswered_scores_if_due()
         organization_cases = Case.objects.filter(organization=organization)
         # Nearby cases are limited so the dashboard stays lightweight.
         nearby_queryset = (
@@ -137,6 +142,7 @@ class OrganizationViewSet(
             },
             "recent_cases": CaseSerializer(organization_cases[:5], many=True, context={"request": request}).data,
             "nearby_cases": CaseSerializer(nearby_cases, many=True, context={"request": request}).data,
+            **dashboard_insights(organization, request, lambda case: case_is_within_organization_radius(case, organization)),
         }
         return Response(data)
 
@@ -180,10 +186,12 @@ class OrganizationViewSet(
         raised = donated + sponsored
         goal = max(organization.supply_goal_pkr, 1)
         user = request.user
+        history = track_record(organization)
         return Response({
             "stats": {
-                "rescued": animals.count(),
-                "adopted": animals.filter(status=Animal.STATUS_ADOPTED).count(),
+                # Not every rescued animal gets a profile, so the case history can count more.
+                "rescued": max(animals.count(), history["rescued"]),
+                "adopted": max(animals.filter(status=Animal.STATUS_ADOPTED).count(), history["homes_found"]),
                 "in_care": animals.exclude(status__in=Animal.LEFT_CARE).count(),
                 "followers": OrganizationFollow.objects.filter(organization=organization).count(),
                 "active_cases": Case.objects.filter(organization=organization, status__in=["assigned", "in_progress"]).count(),
@@ -194,6 +202,8 @@ class OrganizationViewSet(
                 "raised_pkr": raised,
                 "percent": min(100, round(100 * raised / goal)),
             },
+            # Held to account: what it accepted and finished, how fast, and what it let lapse.
+            "track_record": history,
             "type": organization.type,
             "is_available": organization.is_available,
             "following": bool(user.is_authenticated and OrganizationFollow.objects.filter(user=user, organization=organization).exists()),

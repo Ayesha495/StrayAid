@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   Bell,
   BellRing,
+  Clock,
   HandCoins,
   Heart,
   HeartHandshake,
@@ -60,6 +61,7 @@ const reveal = {
 
 /** How far an animal's care is from funded, for "Needs your help most". */
 const fundingGap = (animal: Animal) => (animal.funding_goal_pkr ?? 0) - (animal.raised_pkr ?? 0);
+const responseTime = (hours: number | null) => (hours == null ? "a day" : hours < 1 ? `${Math.max(1, Math.round(hours * 60))} minutes` : `${Math.round(hours * 10) / 10} hours`);
 
 /** The owner's options on their own page, behind a kebab button. */
 function OwnerMenu({ onShare }: { onShare: () => void }) {
@@ -173,6 +175,7 @@ function OrganizationPublicProfile() {
     }
   };
 
+  const record = stats.data?.track_record;
   const STATS = stats.data
     ? [
         { label: "Animals rescued", value: stats.data.stats.rescued, icon: <PawPrint size={18} />, tone: "green" },
@@ -242,6 +245,19 @@ function OrganizationPublicProfile() {
               </div>
             ))}
           </dl>
+        ) : null}
+        {record && record.accepted ? (
+          <p className="org-track">
+            <Clock size={15} aria-hidden="true" />
+            <span>
+              <b>Track record:</b> usually accepts a report within {responseTime(record.median_response_hours)}
+              {" · "}rescued {record.rescued} of {record.accepted} cases it took on
+              {" · "}
+              {record.released
+                ? `${record.released} ${record.released === 1 ? "case" : "cases"} handed back after three days with no update`
+                : "never left a case without an update for three days"}
+            </span>
+          </p>
         ) : null}
       </header>
 

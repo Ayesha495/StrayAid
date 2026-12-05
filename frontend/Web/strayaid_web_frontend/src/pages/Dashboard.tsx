@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Activity, ArrowRight, Download, Folder, HeartHandshake, MapPin, PawPrint, Plus } from "lucide-react";
+import { AlertTriangle, ArrowRight, Download, MapPin, Plus } from "lucide-react";
 import AnimalCard from "../components/AnimalCard";
 import { isInCare } from "../utils/animals";
 import ConcentricRingChart from "../components/ConcentricRingChart";
 import CasesTrendChart from "../components/CasesTrendChart";
 import CaseLocationModal from "../components/CaseLocationModal";
-import CasesMap from "../components/CasesMap";
+import HeatMap from "../components/HeatMap";
+import { AreaPaws, ImpactStrip, RescueStories, SeverityBar } from "../components/DashboardInfographics";
+import { SEVERITIES } from "../components/map/mapStyle";
 import { acceptCase, getCases, getDashboard, getOrganizationAnimals, getOrganizationProfile } from "../services/platformService";
-import type { Animal, Case, DashboardData, Organization } from "../types/platform";
-import { formatRelativeTime, minutesSince } from "../utils/time";
+import type { Animal, Case, DashboardData, Organization, Severity } from "../types/platform";
+import { formatRelativeTime } from "../utils/time";
 import "../styles/Portal.css";
 import "../styles/Dashboard.css";
 
@@ -69,12 +71,25 @@ function Dashboard() {
 
   const reportedCount = useMemo(() => cases.filter((caseItem) => caseItem.status === "reported").length, [cases]);
 
+  // Animals no team has reached yet: most urgent first, then the longest waiting.
   const unclaimedCases = useMemo(() => {
+    // 0 = critical ... 3 = low; an unknown severity counts as medium.
+    const rank = (severity?: string) => {
+      const index = SEVERITIES.findIndex((item) => item.key === severity);
+      return index < 0 ? 2 : index;
+    };
     return cases
       .filter((caseItem) => !caseItem.organization && caseItem.status === "reported")
-      .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+      .sort((a, b) => rank(a.severity) - rank(b.severity) || new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
   }, [cases]);
-  const openRescueCases = unclaimedCases.slice(0, 4);
+  const openRescueCases = unclaimedCases.slice(0, 5);
+  const waitingBySeverity = useMemo(() => {
+    const counts: Record<Severity, number> = { critical: 0, high: 0, medium: 0, low: 0 };
+    unclaimedCases.forEach((caseItem) => { counts[(caseItem.severity as Severity) in counts ? (caseItem.severity as Severity) : "medium"] += 1; });
+    return counts;
+  }, [unclaimedCases]);
+  // Cases this team accepted and then went quiet on: they go back to other teams at release_at.
+  const overdueCases = cases.filter((caseItem) => caseItem.overdue && caseItem.organization?.id === organization?.id);
 
   const trendChart = useMemo(() => {
     const dayKeys: string[] = [];
@@ -203,83 +218,48 @@ function Dashboard() {
         </div>
       </header>
 
-      {summary ? (
-        <>
-          <dl className="stat-strip">
-            <div className="stat-strip-item is-blue">
-              <dt><span className="stat-strip-icon"><Folder size={14} /></span>Total cases</dt>
-              <dd>{summary.total_cases}</dd>
-            </div>
-            <div className="stat-strip-item is-amber">
-              <dt><span className="stat-strip-icon"><Activity size={14} /></span>Active rescues</dt>
-              <dd>{summary.active_cases}<small>{reportedCount} waiting</small></dd>
-            </div>
-            <div className="stat-strip-item is-green">
-              <dt><span className="stat-strip-icon"><PawPrint size={14} /></span>Animals under care</dt>
-              <dd>{summary.animals_count}</dd>
-            </div>
-            <div className="stat-strip-item is-purple">
-              <dt><span className="stat-strip-icon"><HeartHandshake size={14} /></span>Successful adoptions</dt>
-              <dd>{summary.adoption_cases}</dd>
-            </div>
-          </dl>
-
-          <div className="overview-charts">
-            <section aria-labelledby="dash-status">
-              <div className="section-heading">
-                <div>
-                  <h2 id="dash-status">Case status</h2>
-                  <p className="meta-line">Share of all cases at each stage.</p>
-                </div>
-              </div>
-              <ConcentricRingChart
-                centerValue={String(summary.total_cases)}
-                centerLabel="cases"
-                rings={[
-                  { label: "Reported", value: pct(reportedCount, summary.total_cases), color: SERIES.reported },
-                  { label: "Active", value: pct(summary.active_cases, summary.total_cases), color: SERIES.active },
-                  { label: "Rescued", value: pct(summary.rescued_cases, summary.total_cases), color: SERIES.rescued },
-                  { label: "Adopted", value: pct(summary.adoption_cases, summary.total_cases), color: SERIES.adopted },
-                ]}
-              />
-            </section>
-            <section aria-labelledby="dash-activity">
-              <div className="section-heading">
-                <div>
-                  <h2 id="dash-activity">Case activity</h2>
-                  <p className="meta-line">New cases per day by stage, last 30 days.</p>
-                </div>
-              </div>
-              <CasesTrendChart labels={trendChart.labels} series={trendChart.series} />
-            </section>
+      {overdueCases.length ? (
+        <div className="overdue-alert" role="alert">
+          <AlertTriangle size={18} aria-hidden="true" />
+          <div>
+            <strong>{overdueCases.length === 1 ? "A case you accepted is overdue" : `${overdueCases.length} cases you accepted are overdue`}</strong>
+            <ul>
+              {overdueCases.map((caseItem) => (
+                <li key={caseItem.id}>
+                  <Link to={`/cases/${caseItem.id}`}>{caseItem.title || `Case #R-${caseItem.id}`}</Link> has had no update for two days.
+                  {caseItem.release_at ? ` Post one before ${new Date(caseItem.release_at).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })} or it goes back to other rescue teams.` : null}
+                </li>
+              ))}
+            </ul>
           </div>
-        </>
+        </div>
       ) : null}
 
-      <div className="overview-split">
+      <div className="overview-split overview-split-waiting">
         <section className="overview-rescue-board" aria-labelledby="dash-waiting">
           <div className="section-heading">
             <div>
-              <h2 id="dash-waiting">Waiting for a team</h2>
-              <p className="meta-line">Unclaimed reports, oldest first.</p>
+              <h2 id="dash-waiting">Still waiting for rescue</h2>
+              <p className="meta-line">Reported animals no team has reached yet, most urgent first.</p>
             </div>
             <Link className="inline-link" to="/cases">All cases</Link>
           </div>
-
+          <p className="waiting-hero">
+            <strong>{unclaimedCases.length}</strong>
+            <span>{unclaimedCases.length === 1 ? "animal is" : "animals are"} waiting in your service area</span>
+          </p>
+          <SeverityBar counts={waitingBySeverity} />
           {openRescueCases.length ? (
             <ul className="rescue-board-list">
               {openRescueCases.map((caseItem) => {
-                const elapsedMinutes = minutesSince(caseItem.created_at);
-                const isHighPriority = elapsedMinutes > 120;
+                const severity = SEVERITIES.find((item) => item.key === caseItem.severity) ?? SEVERITIES[2];
 
                 return (
                   <li className="rescue-case-row" key={caseItem.id}>
                     <Link className="rescue-case-content" to={`/cases/${caseItem.id}`}>
                       <div className="rescue-case-id-row">
                         <span className="rescue-case-number">Case #R-{caseItem.id}</span>
-                        <span className={`priority-tag ${isHighPriority ? "priority-high" : "priority-medium"}`}>
-                          {isHighPriority ? "High priority" : "Medium"}
-                        </span>
+                        <span className={`priority-tag priority-${severity.key}`}>{severity.label}</span>
                       </div>
                       <p className="rescue-case-desc">{caseItem.description}</p>
                       <p className="meta-line">
@@ -324,16 +304,68 @@ function Dashboard() {
         <section className="overview-map" aria-labelledby="dash-map">
           <div className="section-heading">
             <div>
-              <h2 id="dash-map">Open reports map</h2>
-              <p className="meta-line">Pins by severity, with your base and service area.</p>
+              <h2 id="dash-map">Where strays are reported</h2>
+              <p className="meta-line">Hot spots in and around your service area.</p>
             </div>
-            <span className="badge badge-blue">{unclaimedCases.length} open</span>
           </div>
-          <div className="location-map-shell">
-            <CasesMap cases={unclaimedCases} organization={organization} className="location-map overview-map-canvas" />
-          </div>
+          <HeatMap points={dashboard?.heat ?? []} organization={organization} />
         </section>
       </div>
+
+      {dashboard?.impact ? <ImpactStrip impact={dashboard.impact} /> : null}
+
+      <div className="overview-split overview-split-stories">
+        <section aria-labelledby="dash-areas">
+          <div className="section-heading">
+            <div>
+              <h2 id="dash-areas">Neighbourhoods by urgency</h2>
+              <p className="meta-line">Each paw is an animal still waiting there, coloured by severity.</p>
+            </div>
+          </div>
+          <AreaPaws areas={dashboard?.areas ?? []} />
+        </section>
+        <section aria-labelledby="dash-stories">
+          <div className="section-heading">
+            <div>
+              <h2 id="dash-stories">Rescue stories</h2>
+              <p className="meta-line">Animals your team rescued that now have families.</p>
+            </div>
+          </div>
+          <RescueStories stories={dashboard?.stories ?? []} />
+        </section>
+      </div>
+
+      {summary ? (
+        <div className="overview-charts">
+            <section aria-labelledby="dash-status">
+              <div className="section-heading">
+                <div>
+                  <h2 id="dash-status">Case status</h2>
+                  <p className="meta-line">Share of all cases at each stage.</p>
+                </div>
+              </div>
+              <ConcentricRingChart
+                centerValue={String(summary.total_cases)}
+                centerLabel="cases"
+                rings={[
+                  { label: "Reported", value: pct(reportedCount, summary.total_cases), color: SERIES.reported },
+                  { label: "Active", value: pct(summary.active_cases, summary.total_cases), color: SERIES.active },
+                  { label: "Rescued", value: pct(summary.rescued_cases, summary.total_cases), color: SERIES.rescued },
+                  { label: "Adopted", value: pct(summary.adoption_cases, summary.total_cases), color: SERIES.adopted },
+                ]}
+              />
+            </section>
+            <section aria-labelledby="dash-activity">
+              <div className="section-heading">
+                <div>
+                  <h2 id="dash-activity">Case activity</h2>
+                  <p className="meta-line">New cases per day by stage, last 30 days.</p>
+                </div>
+              </div>
+              <CasesTrendChart labels={trendChart.labels} series={trendChart.series} />
+            </section>
+          </div>
+      ) : null}
 
       <div className="overview-split overview-split-lower">
         <section aria-labelledby="dash-animals">
