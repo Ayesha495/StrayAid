@@ -45,6 +45,7 @@ import {
   finalStepLabel,
   formatDay,
   medicalKind,
+  vaccineSummary,
   outcomeMoves,
   statusMoves,
   type StatusMove,
@@ -317,7 +318,7 @@ function AnimalRecord() {
             </div>
             <div className="animal-facts">
               <AnimalFact tone={health?.tone ?? "navy"} icon={<HeartPulse size={18} />} label="Health" value={health?.label ?? "Not assessed"} />
-              <AnimalFact tone="emerald" icon={<Syringe size={18} />} label="Vaccinated" value={data.vaccinated ? "Yes" : "Not yet"} />
+              <AnimalFact tone="emerald" icon={<Syringe size={18} />} label="Vaccinated" value={vaccineSummary(data)} />
               <AnimalFact tone="purple" icon={<Check size={18} />} label="Spayed or neutered" value={data.sterilized ? "Yes" : "Not yet"} />
               <AnimalFact tone="amber" icon={<Scale size={18} />} label="Latest weight" value={weighed ? `${Number(weighed.weight_kg)} kg` : "Not weighed"} />
             </div>

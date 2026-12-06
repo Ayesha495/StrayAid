@@ -30,6 +30,7 @@ class AnimalSerializer(serializers.ModelSerializer):
     area = serializers.CharField(source="case.area", read_only=True)
     # Why the status is changing; kept in the animal's history, not on the animal.
     status_note = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=500)
+    vaccines = serializers.ListField(child=serializers.CharField(max_length=60), max_length=12, required=False)
 
     class Meta:
         model = Animal
@@ -54,6 +55,7 @@ class AnimalSerializer(serializers.ModelSerializer):
             "image",
             "health",
             "vaccinated",
+            "vaccines",
             "sterilized",
             "status_note",
             "photos",
@@ -71,6 +73,21 @@ class AnimalSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "organization", "case_id", "created_at"]
         extra_kwargs = {"age": {"min_value": 0, "max_value": 40}}
+
+    def validate(self, attrs):
+        vaccinated = attrs.get("vaccinated", self.instance.vaccinated if self.instance else False)
+        if not vaccinated:
+            # "Not vaccinated" can't still list vaccines.
+            attrs["vaccines"] = []
+        elif "vaccines" in attrs:
+            names = {}
+            for name in attrs["vaccines"]:
+                names.setdefault(name.lower(), name)
+            attrs["vaccines"] = list(names.values())
+        if vaccinated and ("vaccinated" in attrs or "vaccines" in attrs):
+            if not attrs.get("vaccines", self.instance.vaccines if self.instance else []):
+                raise serializers.ValidationError({"vaccines": "Name the vaccines it has had."})
+        return attrs
 
     def to_representation(self, instance):
         data = super().to_representation(instance)

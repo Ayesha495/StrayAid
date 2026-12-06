@@ -50,7 +50,7 @@ import { displayNameOf, formatDate } from "../utils/format";
 import { formatRelativeTime } from "../utils/time";
 import { errorMessage } from "../utils/errors";
 import { statusLabel } from "../utils/statusStyles";
-import { HEALTH, LEFT_CARE, ageLabel, formatDay, medicalKind } from "../utils/animals";
+import { HEALTH, LEFT_CARE, ageLabel, formatDay, medicalKind, vaccineSummary } from "../utils/animals";
 import "./AnimalDetail.css";
 
 const ADOPTION_STEPS = [
@@ -249,7 +249,7 @@ function AnimalDetail() {
               {data.gender ? <AnimalFact tone="coral" icon={<VenusAndMars size={18} />} label="Gender" value={data.gender} /> : null}
               {data.breed ? <AnimalFact tone="green" icon={<PawPrint size={18} />} label="Breed" value={data.breed} /> : null}
               {data.color ? <AnimalFact tone="amber" icon={<Palette size={18} />} label="Colour" value={data.color} /> : null}
-              <AnimalFact tone="emerald" icon={<Syringe size={18} />} label="Vaccinated" value={data.vaccinated ? "Yes" : "Not yet"} />
+              <AnimalFact tone="emerald" icon={<Syringe size={18} />} label="Vaccinated" value={vaccineSummary(data)} />
               <AnimalFact tone="purple" icon={<Scissors size={18} />} label="Spayed or neutered" value={data.sterilized ? "Yes" : "Not yet"} />
               {!leftCare ? <AnimalFact tone="blue" icon={<CalendarHeart size={18} />} label="In care for" value={`${daysSince(data.created_at)} days`} /> : null}
               {data.microchip_id ? <AnimalFact tone="navy" icon={<Cpu size={18} />} label="Microchip" value={data.microchip_id} /> : null}
@@ -318,7 +318,7 @@ function AnimalDetail() {
             </div>
             <p>{data.medical_info || "No medical notes shared yet."}</p>
             <p className="small muted">
-              {data.vaccinated ? "Vaccinated." : "Vaccinations are still to be done."} {data.sterilized ? "Spayed or neutered." : ""} Medical details are kept up to date by the rescue team.
+              {data.vaccinated ? `Vaccinated against ${data.vaccines?.length ? data.vaccines.join(", ") : "the core diseases"}.` : "Vaccinations are still to be done."} {data.sterilized ? "Spayed or neutered." : ""} Medical details are kept up to date by the rescue team.
             </p>
             {sharedHistory.length ? (
               <ol className="animal-medical-list" aria-label={`${data.name}'s medical history`}>

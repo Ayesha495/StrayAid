@@ -79,6 +79,8 @@ const PREVIEW = 3;
 
 const pkr = (value: number) => `PKR ${value.toLocaleString("en-US")}`;
 
+const responseTime = (hours: number | null) => (hours == null ? "a day" : hours < 1 ? `${Math.max(1, Math.round(hours * 60))} minutes` : `${Math.round(hours * 10) / 10} hours`);
+
 function initials(name: string) {
   const parts = name.replace("&", " ").split(" ").filter((part) => /^[A-Za-z]/.test(part));
   return parts.length >= 2 ? `${parts[0][0]}&${parts[1][0]}`.toUpperCase() : name.slice(0, 2).toUpperCase();
@@ -338,6 +340,19 @@ export default function OrganizationScreen() {
               <Stat value={profile.stats.in_care} label="In Care" color={C.secondary} />
               <Stat value={profile.stats.followers} label="Followers" color={C.ink} />
             </View>
+            {!!profile.track_record?.accepted && (
+              <View style={styles.track}>
+                <MaterialIcons name="schedule" size={16} color={C.green} />
+                <Text style={styles.trackText}>
+                  <Text style={styles.trackLead}>Track record: </Text>
+                  usually accepts a report within {responseTime(profile.track_record.median_response_hours)} · rescued {profile.track_record.rescued} of{" "}
+                  {profile.track_record.accepted} cases ·{" "}
+                  {profile.track_record.released
+                    ? `${profile.track_record.released} handed back after three days with no update`
+                    : "never left a case without an update for three days"}
+                </Text>
+              </View>
+            )}
 
             <View style={styles.ctas}>
               <Pressable
@@ -652,6 +667,9 @@ const styles = StyleSheet.create({
   place: { marginTop: 2, fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: C.soft },
   stats: { flexDirection: "row", marginTop: 16, padding: 12, borderRadius: 12, backgroundColor: "rgba(238,244,255,0.7)" },
   stat: { flex: 1, alignItems: "center" },
+  track: { flexDirection: "row", gap: 8, marginTop: 10, paddingHorizontal: 4 },
+  trackText: { flex: 1, fontFamily: fonts.body, fontSize: 12, lineHeight: 17, color: C.soft },
+  trackLead: { fontFamily: fonts.bodySemiBold, color: C.ink },
   statValue: { fontFamily: fonts.displayBold, fontSize: 20, lineHeight: 28 },
   statLabel: { fontFamily: fonts.bodySemiBold, fontSize: 11, lineHeight: 14, color: C.soft },
   ctas: { flexDirection: "row", gap: 12, marginTop: 16 },

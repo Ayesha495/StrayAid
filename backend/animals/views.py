@@ -12,6 +12,7 @@ from organizations.permissions import IsOrganizationUser
 from rescue.models import Case
 
 from .models import AdoptionApplication, Animal, AnimalStatusChange, MedicalRecord, Sponsorship
+
 from .serializers import (
     AdoptionApplicationSerializer,
     AnimalSerializer,
@@ -21,6 +22,14 @@ from .serializers import (
     NewSponsorshipSerializer,
     SponsorshipSerializer,
 )
+
+
+def detected_species(case):
+    """"Dog" or "Cat" as the case or its best report photo shows it; "" when nobody knows."""
+    from rescue.utils.scoring import best_scored_report
+
+    label = (case.species or getattr(best_scored_report(case), "ai_animal_label", "") or "").lower()
+    return label.capitalize() if label in {"dog", "cat"} else ""
 
 
 def _person(user):
@@ -144,7 +153,13 @@ class AnimalViewSet(viewsets.ModelViewSet):
         active_animals = Animal.objects.filter(organization=organization).exclude(status__in=Animal.LEFT_CARE).count()
         if organization.capacity and active_animals >= organization.capacity:
             raise serializers.ValidationError({"capacity": "Organization animal capacity has been reached."})
-        animal = serializer.save(organization=organization)
+        extra = {}
+        if not serializer.validated_data.get("species"):
+            # The form doesn't ask when the report photo already showed a cat or dog.
+            detected = detected_species(case)
+            if detected:
+                extra["species"] = detected
+        animal = serializer.save(organization=organization, **extra)
         # Keep case status in sync with the new public outcome for the animal.
         sync_case_with_animal(animal)
 
@@ -309,10 +324,16 @@ class MedicalRecordViewSet(viewsets.ModelViewSet):
         animal.medical_records.filter(kind=entry.kind, title__iexact=entry.title, date__lte=entry.date).exclude(pk=entry.pk).update(next_due=None)
         # The profile's yes/no facts follow the history, and saving one tells followers itself.
         fact = {"vaccination": "vaccinated", "sterilization": "sterilized"}.get(entry.kind)
+        new_vaccine = entry.kind == "vaccination" and entry.title.lower() not in {name.lower() for name in animal.vaccines}
+        if new_vaccine:
+            animal.vaccines = [*animal.vaccines, entry.title]
         if fact and not getattr(animal, fact):
             setattr(animal, fact, True)
-            animal.save(update_fields=[fact, "updated_at"])
-        elif entry.is_public:
+            animal.save(update_fields=[fact, "vaccines", "updated_at"])
+            return
+        if new_vaccine:
+            animal.save(update_fields=["vaccines", "updated_at"])
+        if entry.is_public:
             from notifications.signals import notify_medical_update
 
             notify_medical_update(animal, entry.title)

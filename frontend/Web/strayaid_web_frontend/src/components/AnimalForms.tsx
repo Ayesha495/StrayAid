@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { ImagePlus } from "lucide-react";
+import { Check, ImagePlus, Sparkles } from "lucide-react";
 import Modal from "../ui/Modal";
 import Combobox from "../ui/Combobox";
 import { breedsFor } from "../data/breeds";
 import { createAnimal, createMedicalRecord, updateAnimal, updateMedicalRecord } from "../services/platformService";
-import { HEALTH, MEDICAL_KINDS, medicalKind, today, type StatusMove } from "../utils/animals";
+import { HEALTH, MEDICAL_KINDS, medicalKind, today, vaccinesFor, type StatusMove } from "../utils/animals";
 import { caseReference, caseTitle } from "../utils/cases";
 import { capitalize } from "../utils/format";
 import { errorMessage } from "../utils/errors";
@@ -28,11 +28,66 @@ function useSubmit() {
   return { saving, error, run };
 }
 
-function HealthFields({ health, vaccinated, sterilized, onChange }: {
+type HealthChange = { health?: string; vaccinated?: boolean; vaccines?: string[]; sterilized?: boolean };
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** "Vaccinated" alone doesn't say which vaccine, so the team names them. */
+function VaccinePicker({ species, value, onChange }: { species: string; value: string[]; onChange: (vaccines: string[]) => void }) {
+  const [other, setOther] = useState("");
+  const choices = vaccinesFor(species);
+  const has = (name: string) => value.some((item) => sameName(item, name));
+  const toggle = (name: string) => onChange(has(name) ? value.filter((item) => !sameName(item, name)) : [...value, name]);
+  const typed = value.filter((item) => !choices.some((choice) => sameName(choice.name, item)));
+  const addOther = () => {
+    const name = other.trim();
+    if (name && !has(name)) onChange([...value, name]);
+    setOther("");
+  };
+  const options = [...choices, ...typed.map((name) => ({ name, covers: "Added by your team" }))];
+
+  return (
+    <fieldset className="vaccine-picker">
+      <legend className="field-label">Which vaccines?</legend>
+      <div className="vaccine-options">
+        {options.map((option) => (
+          <button key={option.name} type="button" className="vaccine-option" aria-pressed={has(option.name)} onClick={() => toggle(option.name)}>
+            <span className="vaccine-tick" aria-hidden="true"><Check size={13} strokeWidth={3} /></span>
+            <span className="vaccine-text">
+              <strong>{option.name}</strong>
+              <small>{option.covers}</small>
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="vaccine-other">
+        <input
+          className="input"
+          maxLength={60}
+          value={other}
+          aria-label="Another vaccine"
+          placeholder="Another vaccine, e.g. Canine influenza"
+          onChange={(event) => setOther(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              addOther();
+            }
+          }}
+        />
+        <button type="button" className="btn btn-secondary" onClick={addOther} disabled={!other.trim()}>Add</button>
+      </div>
+    </fieldset>
+  );
+}
+
+function HealthFields({ health, vaccinated, vaccines, sterilized, species, onChange }: {
   health: string;
   vaccinated: boolean;
+  vaccines: string[];
   sterilized: boolean;
-  onChange: (change: { health?: string; vaccinated?: boolean; sterilized?: boolean }) => void;
+  species: string;
+  onChange: (change: HealthChange) => void;
 }) {
   return (
     <>
@@ -51,9 +106,20 @@ function HealthFields({ health, vaccinated, sterilized, onChange }: {
           <input type="checkbox" checked={sterilized} onChange={(event) => onChange({ sterilized: event.target.checked })} /> Spayed or neutered
         </label>
       </div>
+      {vaccinated ? <VaccinePicker species={species} value={vaccines} onChange={(next) => onChange({ vaccines: next })} /> : null}
     </>
   );
 }
+
+/** Ticked "Vaccinated" but named none: the question the examiners asked. */
+const missingVaccines = (form: { vaccinated: boolean; vaccines: string[] }) => form.vaccinated && !form.vaccines.length;
+const MISSING_VACCINES = "Choose which vaccines it has had, or untick Vaccinated.";
+
+/** What the report photos showed, so the form needn't ask. */
+const detectedSpecies = (item?: Case) => {
+  const label = (item?.species || item?.reports?.find((report) => report.ai_animal_label)?.ai_animal_label || "").toLowerCase();
+  return label === "dog" || label === "cat" ? capitalize(label) : "";
+};
 
 const GENDERS = ["Female", "Male", "Unknown"];
 
@@ -71,6 +137,7 @@ const emptyProfile = {
   status: "rescued",
   health: "",
   vaccinated: false,
+  vaccines: [] as string[],
   sterilized: false,
   medical_info: "",
   funding_goal_pkr: "",
@@ -108,9 +175,10 @@ export function AnimalProfileForm({ animal, cases = [], initialCase = "", onClos
   const { saving, error, run } = useSubmit();
   const set = (change: Partial<typeof emptyProfile>) => setForm((current) => ({ ...current, ...change }));
 
+  const detected = animal ? "" : detectedSpecies(cases.find((item) => String(item.id) === form.case));
   const pickCase = (id: string) => {
-    const picked = cases.find((item) => String(item.id) === id);
-    set({ case: id, species: form.species || capitalize(picked?.species) });
+    const found = detectedSpecies(cases.find((item) => String(item.id) === id));
+    set({ case: id, species: found || (detected ? "" : form.species) });
   };
 
   const pickPhoto = (file: File | null) => {
@@ -121,8 +189,9 @@ export function AnimalProfileForm({ animal, cases = [], initialCase = "", onClos
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     run(async () => {
+      if (!animal && missingVaccines(form)) throw new Error(MISSING_VACCINES);
       const data = new FormData();
-      const { case: caseId, status, health, vaccinated, sterilized, medical_info, funding_goal_pkr, ...profile } = form;
+      const { case: caseId, status, health, vaccinated, vaccines, sterilized, medical_info, funding_goal_pkr, ...profile } = form;
       Object.entries(profile).forEach(([key, value]) => {
         if (animal || value !== "") data.append(key, value);
       });
@@ -131,6 +200,7 @@ export function AnimalProfileForm({ animal, cases = [], initialCase = "", onClos
         data.append("case", caseId);
         data.append("status", status);
         data.append("vaccinated", String(vaccinated));
+        if (vaccinated) vaccines.forEach((name) => data.append("vaccines", name));
         data.append("sterilized", String(sterilized));
         if (health) data.append("health", health);
         if (medical_info) data.append("medical_info", medical_info);
@@ -172,15 +242,25 @@ export function AnimalProfileForm({ animal, cases = [], initialCase = "", onClos
             <span className="field-label">Name</span>
             <input className="input" required maxLength={255} value={form.name} onChange={(event) => set({ name: event.target.value })} />
           </label>
-          <label className="field">
-            <span className="field-label">Species</span>
-            <select className="select" value={form.species} onChange={(event) => set({ species: event.target.value })}>
-              <option value="">Choose…</option>
-              <option value="Dog">Dog</option>
-              <option value="Cat">Cat</option>
-              <option value="Other">Other</option>
-            </select>
-          </label>
+          {detected ? (
+            <div className="field">
+              <span className="field-label">Species</span>
+              <p className="species-detected">
+                <Sparkles size={15} aria-hidden="true" /> {detected}
+                <span>detected from the report photo</span>
+              </p>
+            </div>
+          ) : (
+            <label className="field">
+              <span className="field-label">Species</span>
+              <select className="select" value={form.species} onChange={(event) => set({ species: event.target.value })}>
+                <option value="">Choose…</option>
+                <option value="Dog">Dog</option>
+                <option value="Cat">Cat</option>
+                <option value="Other">Other</option>
+              </select>
+            </label>
+          )}
         </div>
 
         <div className="animal-form-row">
@@ -240,7 +320,7 @@ export function AnimalProfileForm({ animal, cases = [], initialCase = "", onClos
                 <span className="field-hint">Treatment, food and shelter until adoption.</span>
               </label>
             </div>
-            <HealthFields health={form.health} vaccinated={form.vaccinated} sterilized={form.sterilized} onChange={set} />
+            <HealthFields health={form.health} vaccinated={form.vaccinated} vaccines={form.vaccines} sterilized={form.sterilized} species={form.species} onChange={set} />
             <label className="field">
               <span className="field-label">Medical summary</span>
               <textarea className="textarea" value={form.medical_info} onChange={(event) => set({ medical_info: event.target.value })} placeholder="What adopters and sponsors should know. Shown on the public profile." />
@@ -266,6 +346,7 @@ export function AnimalHealthForm({ animal, onClose, onSaved }: { animal: Animal;
   const [form, setForm] = useState({
     health: animal.health ?? "",
     vaccinated: Boolean(animal.vaccinated),
+    vaccines: animal.vaccines ?? [],
     sterilized: Boolean(animal.sterilized),
     medical_info: animal.medical_info ?? "",
   });
@@ -273,7 +354,10 @@ export function AnimalHealthForm({ animal, onClose, onSaved }: { animal: Animal;
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    run(async () => onSaved(await updateAnimal(animal.id, form)));
+    run(async () => {
+      if (missingVaccines(form)) throw new Error(MISSING_VACCINES);
+      onSaved(await updateAnimal(animal.id, form));
+    });
   };
 
   return (
@@ -289,7 +373,7 @@ export function AnimalHealthForm({ animal, onClose, onSaved }: { animal: Animal;
     >
       <form id="animal-health-form" className="stack animal-form" onSubmit={submit}>
         {error ? <div className="alert alert-error" role="alert">{error}</div> : null}
-        <HealthFields health={form.health} vaccinated={form.vaccinated} sterilized={form.sterilized} onChange={(change) => setForm({ ...form, ...change })} />
+        <HealthFields health={form.health} vaccinated={form.vaccinated} vaccines={form.vaccines} sterilized={form.sterilized} species={animal.species ?? ""} onChange={(change) => setForm({ ...form, ...change })} />
         <label className="field">
           <span className="field-label">Medical summary</span>
           <textarea className="textarea" value={form.medical_info} onChange={(event) => setForm({ ...form, medical_info: event.target.value })} />
@@ -358,10 +442,21 @@ export function MedicalEntryForm({ animal, record, draft, onClose, onSaved }: {
             <input className="input" type="date" required max={today()} value={form.date} onChange={(event) => set({ date: event.target.value })} />
           </label>
         </div>
-        <label className="field">
-          <span className="field-label">What was done</span>
-          <input className="input" required maxLength={150} value={form.title} onChange={(event) => set({ title: event.target.value })} placeholder={form.kind === "vaccination" ? "e.g. Rabies vaccine" : `e.g. ${medicalKind(form.kind).label}`} />
-        </label>
+        {form.kind === "vaccination" ? (
+          <Combobox
+            label="Which vaccine"
+            value={form.title}
+            options={vaccinesFor(animal.species).map((vaccine) => vaccine.name)}
+            placeholder="Pick or type a vaccine"
+            hint="Added to the vaccines listed on the profile."
+            onChange={(title) => set({ title })}
+          />
+        ) : (
+          <label className="field">
+            <span className="field-label">What was done</span>
+            <input className="input" required maxLength={150} value={form.title} onChange={(event) => set({ title: event.target.value })} placeholder={`e.g. ${medicalKind(form.kind).label}`} />
+          </label>
+        )}
         <div className="animal-form-row">
           <label className="field">
             <span className="field-label">Vet or clinic (optional)</span>

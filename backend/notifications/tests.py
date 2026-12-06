@@ -155,12 +155,13 @@ class AnimalUpdateNotificationTests(MediaEnabledAPITestCase):
         self.assertEqual(note.data["type"], "animal_update")
 
         # A second edit refreshes the same unread entry.
-        self.client.patch(f"/api/animals/{animal_id}/", {"vaccinated": True})
+        vaccinated = {"vaccinated": True, "vaccines": ["Rabies", "DHPP"]}
+        self.client.patch(f"/api/animals/{animal_id}/", vaccinated, format="json")
         [note] = self.notes(self.reporter)
-        self.assertEqual(note.body, "**Paws & Care Rescue** updated **Bruno**'s vaccinations (now vaccinated).")
+        self.assertEqual(note.body, "**Paws & Care Rescue** updated **Bruno**'s vaccinations (now vaccinated: Rabies, DHPP).")
 
         # Saving without changes says nothing.
-        self.client.patch(f"/api/animals/{animal_id}/", {"vaccinated": True})
+        self.client.patch(f"/api/animals/{animal_id}/", vaccinated, format="json")
         self.assertEqual(len(self.notes(self.reporter)), 1)
 
         # A status change is one notification, not one for the animal and one for the case.

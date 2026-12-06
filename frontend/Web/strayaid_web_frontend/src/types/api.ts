@@ -1,3 +1,4 @@
+import type { TrackRecord } from "./platform";
 // Types for the API areas the first web version didn't use yet
 // (notifications, chat, applications, funds, community, case history).
 
@@ -172,6 +173,7 @@ export interface OrganizationProfileStats {
   is_available: boolean;
   following: boolean;
   my_pending_donation: boolean;
+  track_record?: TrackRecord;
 }
 
 export interface ConversationDetail extends ConversationSummary {

@@ -38,6 +38,8 @@ from rescue.models import Case, CaseUpdate, Report
 from rescue.signals import STATUS_MESSAGES
 from rescue.utils.scoring import refresh_case_score, score_report
 
+from ._demo_history import seed_history
+
 STITCH_IMAGES = settings.DEMO_OWN_IMAGES_DIR
 DEMO_DOMAIN = DEMO_EMAIL_DOMAIN
 LOCAL_DEMO_PASSWORD = "demo12345"
@@ -80,6 +82,13 @@ def is_vaccinated(medical_info):
     """The notes say a vaccine was given (not just that one is due)."""
     text = medical_info.lower()
     return "vaccin" in text and "vaccination due" not in text
+
+
+def seed_vaccines(species, medical_info):
+    """The core vaccines a vaccinated demo animal has had, by name."""
+    if not is_vaccinated(medical_info):
+        return []
+    return ["Rabies", "DHPP"] if species.lower() == "dog" else ["Rabies", "FVRCP"]
 
 
 def is_sterilized(medical_info):
@@ -1021,6 +1030,8 @@ class Command(BaseCommand):
         self.seed_notifications(organizations, reporters)
         # After the notifications rebuild, which would otherwise wipe the ones it adds.
         self.seed_ducky_paws()
+        # Months of past rescues and today's waiting reports, for the dashboard's numbers and map.
+        seed_history(self.stdout, self.password)
 
         # Reports keep their own address, so address search finds them like real ones.
         addresses = Case.objects.filter(pk=OuterRef("case_id")).values("area")[:1]
@@ -1195,6 +1206,7 @@ class Command(BaseCommand):
                     "medical_info": data["medical_info"],
                     "health": health_for(data),
                     "vaccinated": is_vaccinated(data["medical_info"]),
+                    "vaccines": seed_vaccines(data["species"], data["medical_info"]),
                     "sterilized": is_sterilized(data["medical_info"]),
                     "donation_info": f"Support {data['name']}'s care through {organization.name}.",
                     "sponsor_goal": SPONSOR_GOALS.get(data["name"], 10),
@@ -1251,9 +1263,11 @@ class Command(BaseCommand):
             ("checkup", "Intake examination", day(1), None, base_weight, "First check on arrival: temperature, teeth, skin and coat."),
             ("deworming", "Deworming tablet", day(0.95), day(0.95) + timedelta(days=90), None, ""),
         ]
-        if is_vaccinated(animal.medical_info):
-            given = day(0.6)
-            entries.append(("vaccination", "Rabies vaccine", given, given + timedelta(days=365), None, ""))
+        given = day(0.6)
+        # Earlier seeds called it "Rabies vaccine"; rename so a re-seed doesn't add a twin.
+        animal.medical_records.filter(kind="vaccination", title="Rabies vaccine").update(title="Rabies")
+        for vaccine in seed_vaccines(animal.species, animal.medical_info):
+            entries.append(("vaccination", vaccine, given, given + timedelta(days=365), None, ""))
         if is_sterilized(animal.medical_info):
             title = "Neuter surgery" if (animal.gender or "").lower() == "male" else "Spay surgery"
             entries.append(("sterilization", title, day(0.4), None, None, "Healed well; stitches removed after ten days."))
@@ -1650,6 +1664,7 @@ class Command(BaseCommand):
                     "medical_info": data["medical_info"],
                     "health": health_for(data),
                     "vaccinated": is_vaccinated(data["medical_info"]),
+                    "vaccines": seed_vaccines(data["species"], data["medical_info"]),
                     "sterilized": is_sterilized(data["medical_info"]),
                     "donation_info": f"Support {data['name']}'s care through {organization.name}.",
                     "sponsor_goal": 6,

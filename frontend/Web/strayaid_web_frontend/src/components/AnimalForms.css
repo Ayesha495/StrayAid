@@ -16,6 +16,79 @@
 
 .animal-form-grow { flex: 1; }
 
+/* "Which vaccines?": named choices, so "Vaccinated" always says which. */
+.vaccine-picker {
+  margin: 0;
+  padding: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--green-50);
+  box-shadow: inset 0 0 0 1px var(--line);
+  display: grid;
+  gap: var(--space-3);
+}
+.vaccine-picker legend { float: left; width: 100%; margin-bottom: 0; }
+
+.vaccine-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: var(--space-2);
+}
+
+.vaccine-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.vaccine-option:hover { box-shadow: inset 0 0 0 1px var(--green-700); }
+.vaccine-option:focus-visible { outline: 2px solid var(--green-700); outline-offset: 2px; }
+.vaccine-option[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--green-700); }
+
+.vaccine-tick {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 5px;
+  color: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  transition: background-color 0.15s ease;
+}
+.vaccine-option[aria-pressed="true"] .vaccine-tick { background: var(--green-700); color: #fff; box-shadow: none; }
+
+.vaccine-text { display: grid; gap: 2px; min-width: 0; }
+.vaccine-text strong { font-size: var(--text-sm); color: var(--navy-900, inherit); }
+.vaccine-text small { font-size: var(--text-xs); color: var(--navy-500, inherit); line-height: 1.35; }
+
+.vaccine-other { display: flex; gap: var(--space-2); }
+.vaccine-other .input { flex: 1; min-width: 0; }
+
+/* Species the AI already read from the report photo, shown instead of asked. */
+.species-detected {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  font-weight: 600;
+  color: var(--green-800);
+}
+.species-detected svg { color: var(--green-700); }
+.species-detected span { font-weight: 400; font-size: var(--text-sm); color: var(--navy-500, inherit); }
+
+@media (prefers-reduced-motion: reduce) {
+  .vaccine-option, .vaccine-tick { transition: none; }
+}
+
 @media (max-width: 560px) {
   .animal-form-row { grid-template-columns: minmax(0, 1fr); }
 }

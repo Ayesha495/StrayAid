@@ -76,6 +76,8 @@ class Animal(models.Model):
     ]
     health = models.CharField(max_length=20, choices=HEALTH_CHOICES, blank=True)
     vaccinated = models.BooleanField(default=False)
+    # Which vaccines, by name ("Rabies", "DHPP"): "vaccinated" alone doesn't say which.
+    vaccines = models.JSONField(default=list, blank=True)
     sterilized = models.BooleanField(default=False)
     # How many sponsors the organization is looking for ("Pledged support 18 / 50", Stitch 16).
     sponsor_goal = models.PositiveSmallIntegerField(default=20)

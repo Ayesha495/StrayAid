@@ -22,7 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useSession } from "../../../hooks/useSession";
 import { startConversation } from "../../../services/chatService";
-import { getAnimal, getAnimalPosts, MobileAnimal, MobilePost } from "../../../services/mobileContentService";
+import { getAnimal, getAnimalPosts, MobileAnimal, MobilePost, vaccineLabel } from "../../../services/mobileContentService";
 import { followAnimal, getFollowStatus, unfollowAnimal } from "../../../services/notificationService";
 import { colors, fonts } from "../../../theme/tokens";
 import { timeAgo } from "../../../utils/format";
@@ -175,7 +175,7 @@ export default function AnimalProfileScreen() {
   const leftCare = adopted || animal.status === "released" || animal.status === "deceased";
   const attributes = [
     animal.health && HEALTH_LABELS[animal.health],
-    animal.vaccinated && "Vaccinated",
+    vaccineLabel(animal),
     ageLabel(animal.age),
     capitalize(animal.gender),
   ].filter(Boolean) as string[];

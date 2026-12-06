@@ -329,3 +329,17 @@
   width: 100%;
   text-decoration: none;
 }
+
+/* Accountability: how fast the team answers and whether it ever left a case. */
+.org-track {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+.org-track svg { flex-shrink: 0; margin-top: 2px; color: var(--tone-green-ink); }
+.org-track b { color: var(--color-ink); font-weight: 600; }

@@ -98,6 +98,36 @@ class AnimalApiTests(MediaEnabledAPITestCase):
         self.assertEqual(self.case.status, "rescued")
         self.assertEqual(Animal.objects.get().organization, self.organization)
 
+    def test_species_comes_from_the_report_photo_when_the_form_leaves_it_out(self):
+        from rescue.models import Report
+
+        Report.objects.create(case=self.case, user=self.org_user, image="reports/x.jpg", description="Dog",
+                              latitude=31.5, longitude=74.3, ai_animal_label="dog", ai_animal_confidence=0.91)
+        self.client.force_authenticate(user=self.org_user)
+
+        response = self.client.post("/api/animals/", {"case": self.case.id, "name": "Milo"}, format="multipart")
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertEqual(response.data["species"], "Dog")
+
+    def test_vaccinated_must_name_the_vaccines(self):
+        self.client.force_authenticate(user=self.org_user)
+
+        unnamed = self.client.post("/api/animals/", {"case": self.case.id, "name": "Milo", "vaccinated": True}, format="multipart")
+        self.assertIn("vaccines", unnamed.data)
+
+        named = self.client.post(
+            "/api/animals/",
+            {"case": self.case.id, "name": "Milo", "vaccinated": True, "vaccines": ["Rabies", "DHPP", "rabies"]},
+            format="multipart",
+        )
+        self.assertEqual(named.status_code, status.HTTP_201_CREATED, named.data)
+        self.assertEqual(named.data["vaccines"], ["Rabies", "DHPP"])
+
+        # Unticking "Vaccinated" clears the list, so the profile can't say both.
+        cleared = self.client.patch(f"/api/animals/{named.data['id']}/", {"vaccinated": False}, format="json")
+        self.assertEqual(cleared.data["vaccines"], [])
+
     def test_a_new_profile_cannot_start_past_being_in_care(self):
         self.client.force_authenticate(user=self.org_user)
 
@@ -746,6 +776,7 @@ class MedicalRecordTests(MediaEnabledAPITestCase):
         self.add(kind="sterilization", title="Spay")
         self.animal.refresh_from_db()
         self.assertTrue(self.animal.vaccinated)
+        self.assertEqual(self.animal.vaccines, ["Rabies"])
         self.assertTrue(self.animal.sterilized)
 
     def test_repeating_an_entry_settles_its_follow_up(self):

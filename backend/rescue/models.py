@@ -64,6 +64,8 @@ class Case(models.Model):
     # 0-100 AI confidence that the report is a genuine animal in need.
     confidence_score = models.PositiveSmallIntegerField(null=True, blank=True)
     possibly_invalid = models.BooleanField(default=False)
+    # When the team was told the case is overdue (no update for two days); cleared on release.
+    overdue_warned_at = models.DateTimeField(null=True, blank=True)
     objects = CaseQuerySet.as_manager()
 
     class Meta:
@@ -178,3 +180,18 @@ class CaseVerification(models.Model):
 
     def __str__(self):
         return f"{self.get_response_display()} on case #{self.case_id}"
+
+
+class CaseRelease(models.Model):
+    """A team accepted a case, then posted nothing for three days, so it went back to the open
+    pool (utils/accountability.py). Kept for the team's public track record."""
+
+    case = models.ForeignKey(Case, on_delete=models.CASCADE, related_name="releases")
+    organization = models.ForeignKey("organizations.Organization", on_delete=models.CASCADE, related_name="case_releases")
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Case {self.case_id} released by {self.organization_id}"
