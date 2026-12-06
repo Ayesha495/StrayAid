@@ -176,6 +176,8 @@ export function AnimalProfileForm({ animal, cases = [], initialCase = "", onClos
   const set = (change: Partial<typeof emptyProfile>) => setForm((current) => ({ ...current, ...change }));
 
   const detected = animal ? "" : detectedSpecies(cases.find((item) => String(item.id) === form.case));
+  // The vaccine and breed choices follow the species, detected or picked.
+  const species = detected || form.species;
   const pickCase = (id: string) => {
     const found = detectedSpecies(cases.find((item) => String(item.id) === id));
     set({ case: id, species: found || (detected ? "" : form.species) });
@@ -267,7 +269,7 @@ export function AnimalProfileForm({ animal, cases = [], initialCase = "", onClos
           <Combobox
             label="Breed"
             value={form.breed}
-            options={breedsFor(form.species)}
+            options={breedsFor(species)}
             placeholder="Search or type a breed"
             onChange={(breed) => set({ breed })}
           />
@@ -320,7 +322,7 @@ export function AnimalProfileForm({ animal, cases = [], initialCase = "", onClos
                 <span className="field-hint">Treatment, food and shelter until adoption.</span>
               </label>
             </div>
-            <HealthFields health={form.health} vaccinated={form.vaccinated} vaccines={form.vaccines} sterilized={form.sterilized} species={form.species} onChange={set} />
+            <HealthFields health={form.health} vaccinated={form.vaccinated} vaccines={form.vaccines} sterilized={form.sterilized} species={species} onChange={set} />
             <label className="field">
               <span className="field-label">Medical summary</span>
               <textarea className="textarea" value={form.medical_info} onChange={(event) => set({ medical_info: event.target.value })} placeholder="What adopters and sponsors should know. Shown on the public profile." />
