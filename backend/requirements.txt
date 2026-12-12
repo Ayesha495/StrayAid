@@ -16,4 +16,4 @@ python-dotenv==1.2.4
 onnxruntime==1.30.0
 numpy==2.4.6
 django-storages==1.14.6
-boto3==1.43.124
+boto3==1.44.21
